@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Year</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body,
+      html {
+        background: #000;
+        color: white;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #binaryCanvas {
+        z-index: 0;
+      }
+      #matrixCanvas {
+        z-index: 1;
+      }
+      #fireworkCanvas {
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        z-index: 10;
+        width: 100%;
+        padding: 0 20px;
+      }
+
+      .transition {
+        font-size: clamp(3.5rem, 12vw, 7rem);
+        font-weight: 900;
+        background: linear-gradient(135deg, #ffffff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow: 0 0 20px rgba(179, 179, 179, 0.7);
+        letter-spacing: 2px;
+        margin-bottom: 20px;
+      }
+
+      .countdown {
+        margin-top: 10px;
+        font-size: clamp(1.4rem, 4.5vw, 3rem);
+        letter-spacing: 4px;
+        color: #fff;
+        text-shadow: 0 0 14px #ffffff;
+      }
+
+      @keyframes shake {
+        0% {
+          transform: translate(0, 0);
+        }
+        20% {
+          transform: translate(-2px, 1px);
+        }
+        40% {
+          transform: translate(2px, -1px);
+        }
+        60% {
+          transform: translate(-1px, 2px);
+        }
+        80% {
+          transform: translate(1px, -2px);
+        }
+        100% {
+          transform: translate(0, 0);
+        }
+      }
+
+      .countdown.shake {
+        animation: shake 0.35s infinite;
+      }
+
+      .sparkles {
+        font-size: clamp(1.8rem, 4vw, 3rem);
+        margin-top: 15px;
+        opacity: 0.8;
+        animation: pulse 2.5s infinite;
+      }
+      #calendar {
+        font-size: clamp(0.9rem, 3vw, 1.2rem);
+        opacity: 0.75;
+        margin-bottom: 6px;
+        letter-spacing: 1px;
+      }
+
+      #clock {
+        font-size: clamp(1.4rem, 5vw, 2.2rem);
+        font-weight: bold;
+        text-shadow: 0 0 10px #ff0055;
+        margin-bottom: 14px;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.7;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.05);
+        }
+      }
+      @media (max-width: 480px) {
+        #countdown {
+          line-height: 1.2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="binaryCanvas"></canvas>
+    <canvas id="matrixCanvas"></canvas>
+    <canvas id="fireworkCanvas"></canvas>
+
+    <div class="center">
+      <!-- GANTI MODE DI JS:
+       MODE = "newyear"
+       MODE = "ramadhan"
+  -->
+
+      <div id="clock"></div>
+      <div id="calendar"></div>
+      <div class="transition" id="titleText">RAMADHAN 2026</div>
+      <div class="countdown" id="countdown">Loading...</div>
+      <div class="sparkles" id="subText">...</div>
+    </div>
+
+    <script>
+      const MODE = "ramadhan";
+      // "newyear" atau "ramadhan"
+
+      // GMT +7 JAKARTA
+      const TARGET_DATE =
+        MODE === "ramadhan"
+          ? new Date("2026-02-18T00:00:00+07:00").getTime()
+          : new Date("2026-01-01T00:00:00+07:00").getTime();
+
+      let fireworksLaunched = false;
+
+      function updateCountdown() {
+        const now = Date.now();
+        const diff = TARGET_DATE - Date.now();
+        const cd = document.getElementById("countdown");
+
+        if (diff <= 0) {
+          cd.textContent =
+            MODE === "ramadhan"
+              ? "RAMADHAN 1447 H 🌙"
+              : "HAPPY NEW YEAR 2026 🎆";
+
+          cd.classList.remove("shake");
+          if (MODE === "newyear" && !fireworksLaunched) {
+            launchFireworksLoop();
+            fireworksLaunched = true;
+          }
+          return;
+        }
+
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+
+        cd.textContent = `${String(d).padStart(2, "0")}d : ${String(h).padStart(
+          2,
+          "0"
+        )}h : ${String(m).padStart(2, "0")}m : ${String(s).padStart(2, "0")}s`;
+
+        if (d === 0 && h === 0 && m === 0 && s <= 5) cd.classList.add("shake");
+        else cd.classList.remove("shake");
+      }
+
+      setInterval(updateCountdown, 1000);
+      updateCountdown();
+
+      function launchFireworksLoop() {
+        const c = document.getElementById("fireworkCanvas");
+        const ctx = c.getContext("2d");
+        c.width = innerWidth;
+        c.height = innerHeight;
+
+        const colors = ["#ff0055", "#ffd700", "#ffffff", "#00ffcc", "#ff9a00"];
+        let parts = [];
+
+        function spawnNormal(cx, cy) {
+          for (let i = 0; i < 320; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = Math.random() * 16 + 8;
+            parts.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              tx: null,
+              ty: null,
+              r: Math.random() * 4 + 2,
+              c: colors[Math.floor(Math.random() * colors.length)],
+              a: 1,
+              d: Math.random() * 0.015 + 0.008,
+              mode: "free",
+            });
+          }
+        }
+
+        function spawnTextExplode() {
+          const off = document.createElement("canvas");
+          off.width = 700;
+          off.height = 150;
+          const o = off.getContext("2d");
+          o.fillStyle = "#fff";
+          o.font = "bold 80px monospace";
+          o.textAlign = "center";
+          o.fillText("SEMARANG 2026", 350, 100);
+
+          const img = o.getImageData(0, 0, 700, 150).data;
+          const cx = c.width / 2;
+          const cy = c.height / 2;
+
+          // fase 1 ledakan
+          for (let i = 0; i < 260; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = Math.random() * 18 + 10;
+            parts.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              tx: null,
+              ty: null,
+              r: Math.random() * 4 + 2,
+              c: colors[Math.floor(Math.random() * colors.length)],
+              a: 1,
+              d: Math.random() * 0.012 + 0.006,
+              mode: "free",
+            });
+          }
+
+          // fase 2 target tulisan
+          for (let y = 0; y < 150; y += 4) {
+            for (let x = 0; x < 700; x += 4) {
+              if (img[(y * 700 + x) * 4 + 3] > 150) {
+                parts.push({
+                  x: cx,
+                  y: cy,
+                  vx: (Math.random() - 0.5) * 20,
+                  vy: (Math.random() - 0.5) * 20,
+                  tx: cx + (x - 350),
+                  ty: cy + (y - 75),
+                  r: Math.random() * 3 + 2,
+                  c: colors[Math.floor(Math.random() * colors.length)],
+                  a: 1,
+                  d: Math.random() * 0.006 + 0.004,
+                  mode: "assemble",
+                });
+              }
+            }
+          }
+        }
+
+        function spawn() {
+          if (Math.random() < 0.7) {
+            spawnNormal(
+              Math.random() * c.width,
+              Math.random() * c.height * 0.6
+            );
+          } else {
+            spawnTextExplode();
+          }
+        }
+
+        function animate() {
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          parts.forEach((p) => {
+            if (p.mode === "assemble") {
+              p.vx += (p.tx - p.x) * 0.002;
+              p.vy += (p.ty - p.y) * 0.002;
+              p.vx *= 0.85;
+              p.vy *= 0.85;
+            } else {
+              p.vy += 0.08;
+            }
+
+            p.x += p.vx;
+            p.y += p.vy;
+            p.a -= p.d;
+
+            if (p.a > 0) {
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fillStyle =
+                p.c +
+                Math.floor(p.a * 255)
+                  .toString(16)
+                  .padStart(2, "0");
+              ctx.fill();
+            }
+          });
+
+          parts = parts.filter((p) => p.a > 0);
+          requestAnimationFrame(animate);
+        }
+
+        spawn();
+        setInterval(spawn, 1200);
+        animate();
+      }
+
+      // BINARY BACKGROUND
+      const binCan = document.getElementById("binaryCanvas");
+      const binCtx = binCan.getContext("2d");
+      let binDrops = [];
+
+      function initBinary() {
+        binCan.width = innerWidth;
+        binCan.height = innerHeight;
+        const cols = Math.floor(binCan.width / 16);
+        binDrops = Array(cols)
+          .fill()
+          .map(() => Math.random() * -binCan.height);
+      }
+      function drawBinary() {
+        binCtx.fillStyle = "rgba(0,0,0,0.05)";
+        binCtx.fillRect(0, 0, binCan.width, binCan.height);
+        binCtx.fillStyle = "rgba(255,0,85,0.25)";
+        binCtx.font = "16px monospace";
+        binDrops.forEach((y, i) => {
+          binCtx.fillText(Math.random() > 0.5 ? "1" : "0", i * 16, y);
+          binDrops[i] = y > binCan.height ? 0 : y + 0.6;
+        });
+        requestAnimationFrame(drawBinary);
+      }
+
+      // MATRIX BINER
+      const matCan = document.getElementById("matrixCanvas");
+      const matCtx = matCan.getContext("2d");
+      let matDrops = [];
+
+      function initMatrix() {
+        matCan.width = innerWidth;
+        matCan.height = innerHeight;
+        const fs = 16;
+        const cols = Math.floor(matCan.width / fs);
+        matDrops = Array(cols)
+          .fill()
+          .map(() => Math.random() * -50);
+        matCtx.font = fs + "px monospace";
+      }
+      function drawMatrix() {
+        matCtx.fillStyle = "rgba(0,0,0,0.07)";
+        matCtx.fillRect(0, 0, matCan.width, matCan.height);
+        matCtx.fillStyle = "#ff0055";
+        matDrops.forEach((y, i) => {
+          matCtx.fillText(Math.random() > 0.5 ? "1" : "0", i * 16, y * 16);
+          matDrops[i] = y * 16 > matCan.height ? 0 : y + 1;
+        });
+        requestAnimationFrame(drawMatrix);
+      }
+
+      window.addEventListener("resize", () => {
+        initBinary();
+        initMatrix();
+      });
+      initBinary();
+      initMatrix();
+      drawBinary();
+      drawMatrix();
+      function getJakartaTime() {
+        const now = new Date();
+        const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+        return new Date(utc + 7 * 3600000);
+      }
+
+      function updateClockCalendar() {
+        const jkt = getJakartaTime();
+
+        const jam = jkt.toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+
+        const tanggal = jkt.toLocaleDateString("id-ID", {
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        });
+
+        document.getElementById("clock").textContent = jam;
+        document.getElementById("calendar").textContent = tanggal;
+      }
+
+      setInterval(updateClockCalendar, 1000);
+      updateClockCalendar();
+    </script>
+  </body>
+</html>
